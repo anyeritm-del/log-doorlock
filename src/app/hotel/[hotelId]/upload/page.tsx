@@ -39,7 +39,9 @@ export default async function UploadPage({
             <span className="font-bold text-brand">Aston Cilegon and Aston Serang:</span> upload
             the per-room export (Event Ord., Time, Card Type, Card No., Holder, …) as it is. It has
             no Room column, so name the file after the room, e.g. &quot;Room 200.xlsx&quot;, and
-            choose its floor. The floor tab keeps the export&apos;s own columns.
+            choose its floor. The room is registered on that floor automatically (the upload stops if
+            the room is already on another floor or its number doesn&apos;t match the floor). The
+            floor tab keeps the export&apos;s own columns.
           </p>
           <p className="mt-3">
             <span className="font-bold text-brand">Upkey hotels (e.g. Aston Anyer):</span> upload

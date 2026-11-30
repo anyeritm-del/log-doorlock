@@ -156,3 +156,37 @@ export function formatV2DateTime(value: Date): string {
     `${hour12}:${pad(value.getUTCMinutes())}:${pad(value.getUTCSeconds())} ${hours < 12 ? "AM" : "PM"}`
   );
 }
+
+/** Floor number a room's number points to: the digits before the last two ("235" → 2,
+ * "1205" → 12, "235A" → 2). Null when the room has fewer than three leading digits. */
+export function exportRoomFloorNumber(room: string): number | null {
+  const m = room.trim().match(/^0*(\d+)/);
+  return m && m[1].length > 2 ? parseInt(m[1].slice(0, -2), 10) : null;
+}
+
+/** Whether a per-room export's room may be registered on the chosen floor. The upload
+ * registers the room itself, so it stops when:
+ * - the room is already registered on another floor, or
+ * - the floor name has a number and none matches the room's floor ("235" on "3rd Floor").
+ * A floor name without a number, or a room without a floor number, is allowed. */
+export function checkExportRoomFloor(
+  room: string,
+  floorName: string,
+  floorsWithRoom: string[]
+): { ok: true } | { error: string } {
+  const sameFloor = (f: string) => f.trim().toLowerCase() === floorName.trim().toLowerCase();
+  const elsewhere = floorsWithRoom.filter((f) => !sameFloor(f));
+  if (elsewhere.length > 0) {
+    return {
+      error: `Room ${room} is already registered on ${elsewhere.join(", ")}. Choose that floor and upload again.`,
+    };
+  }
+  const roomFloor = exportRoomFloorNumber(room);
+  const floorNumbers = (floorName.match(/\d+/g) ?? []).map((n) => parseInt(n, 10));
+  if (roomFloor !== null && floorNumbers.length > 0 && !floorNumbers.includes(roomFloor)) {
+    return {
+      error: `Room ${room} doesn't belong on ${floorName} (its number points to floor ${roomFloor}). Choose the right floor and upload again.`,
+    };
+  }
+  return { ok: true };
+}

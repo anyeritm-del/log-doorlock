@@ -15,6 +15,7 @@ import {
 } from "@/lib/googleSheets";
 import { parseUploadedFile, parseUploadedTable } from "@/lib/uploadParsing";
 import {
+  checkExportRoomFloor,
   eventExportToRows,
   findEventExport,
   hotelUsesEventExport,
@@ -102,6 +103,7 @@ export async function uploadLogAction(
   let targetFormat: SheetFormat;
   let parsedRows: RawLogRow[];
   let toSheetCells = rowToCells;
+  let roomToRegister: string | null = null;
 
   if (eventExport) {
     // Per-room event export (Aston Cilegon, Aston Serang): no Room column, so the room comes
@@ -115,6 +117,11 @@ export async function uploadLogAction(
     const exportRoom = resolveExportRoom(file.name, eventExport.title);
     if ("error" in exportRoom) return { status: "error", message: exportRoom.error };
     const { room } = exportRoom;
+    // The room is known for sure from the file, so the upload registers it on the chosen floor
+    // (below, once every check has passed) after making sure that floor fits the room.
+    const roomFloorCheck = checkExportRoomFloor(room, floorName, await listFloorsForRoom(hotel.sheetId, room));
+    if ("error" in roomFloorCheck) return { status: "error", message: roomFloorCheck.error };
+    roomToRegister = room;
     if (floorExists && detectSheetFormat(existingSheetRows[0] ?? []) !== "v4") {
       const filled = filledRowNumbers(existingSheetRows);
       // Rows the app can't read (e.g. an earlier upload of this export in the wrong layout) can be
@@ -169,8 +176,10 @@ export async function uploadLogAction(
   if (parsedRows.length === 0) {
     return { status: "error", message: "No data rows found in that file." };
   }
+  if (roomToRegister) await addRoomsToRoster(hotel.sheetId, floorName, [roomToRegister]);
 
-  // Room rows are only accepted for numbers already registered on this floor — a floor
+  // Room rows are only accepted for numbers registered on this floor (a per-room export's
+  // room was just registered above) — a floor
   // with no roster (including a brand-new one) rejects all room rows, which is what
   // enforces "register rooms before uploading." Master keys and New Guest markers are
   // never validated against the roster.
