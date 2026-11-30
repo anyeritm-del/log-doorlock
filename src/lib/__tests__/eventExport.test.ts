@@ -9,6 +9,8 @@ import {
   isEventExportHeader,
   resolveExportRoom,
   roomFromFileName,
+  checkExportRoomFloor,
+  exportRoomFloorNumber,
 } from "../eventExport";
 import { parseUploadedTable } from "../uploadParsing";
 import {
@@ -237,5 +239,38 @@ describe("findEventExport and room resolution", () => {
       error: expect.stringMatching(/file name says room 200 but the report title says room 202/),
     });
     expect(resolveExportRoom("export.xlsx", "")).toEqual({ error: expect.stringMatching(/no Room column/) });
+  });
+});
+
+describe("auto-registering a per-room export's room", () => {
+  it("reads the floor number from the room number", () => {
+    expect(exportRoomFloorNumber("235")).toBe(2);
+    expect(exportRoomFloorNumber("1205")).toBe(12);
+    expect(exportRoomFloorNumber("0235")).toBe(2);
+    expect(exportRoomFloorNumber("235A")).toBe(2);
+    expect(exportRoomFloorNumber("35")).toBeNull();
+    expect(exportRoomFloorNumber("PH")).toBeNull();
+  });
+  it("allows a room on a floor with the matching number", () => {
+    expect(checkExportRoomFloor("235", "2nd Floor", [])).toEqual({ ok: true });
+    expect(checkExportRoomFloor("235", "2nd Fllor", [])).toEqual({ ok: true });
+    expect(checkExportRoomFloor("1205", "Lantai 12", [])).toEqual({ ok: true });
+  });
+  it("allows a room already registered on the chosen floor", () => {
+    expect(checkExportRoomFloor("235", "2nd Floor", ["2nd Floor"])).toEqual({ ok: true });
+    expect(checkExportRoomFloor("235", "2nd Floor", ["2nd floor "])).toEqual({ ok: true });
+  });
+  it("stops when the floor number doesn't match the room", () => {
+    expect(checkExportRoomFloor("235", "3rd Floor", [])).toHaveProperty("error");
+    expect(checkExportRoomFloor("235", "Floor 12", [])).toHaveProperty("error");
+  });
+  it("stops when the room is registered on another floor", () => {
+    const result = checkExportRoomFloor("235", "2nd Floor", ["Floor 2"]);
+    expect(result).toHaveProperty("error");
+    expect("error" in result && result.error).toContain("Floor 2");
+  });
+  it("allows floor names or rooms without a number", () => {
+    expect(checkExportRoomFloor("235", "Ground", [])).toEqual({ ok: true });
+    expect(checkExportRoomFloor("PH", "2nd Floor", [])).toEqual({ ok: true });
   });
 });

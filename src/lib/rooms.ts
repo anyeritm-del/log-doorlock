@@ -1,5 +1,6 @@
 import { listTabNames, readSheetRows, ensureTabExists, appendRawRows } from "@/lib/googleSheets";
 import { floorNamesFromTabs, ROOMS_TAB } from "@/lib/floorTabs";
+import { normalizeUpkeyRoom } from "@/lib/upkey";
 
 export { isReservedFloorName, ROOMS_TAB, upkeyTabFor } from "@/lib/floorTabs";
 
@@ -33,10 +34,12 @@ export async function listFloorsForRoom(spreadsheetId: string, room: string): Pr
   const tabs = await listTabNames(spreadsheetId);
   if (!tabs.includes(ROOMS_TAB)) return [];
 
+  // "0235" typed on the Rooms tab is the same room as "235".
+  const wanted = normalizeUpkeyRoom(room);
   const rows = await readSheetRows(spreadsheetId, ROOMS_TAB);
   const floors = rows
     .slice(1)
-    .filter((r) => (r[1] ?? "").trim() === room)
+    .filter((r) => normalizeUpkeyRoom(r[1] ?? "") === wanted)
     .map((r) => (r[0] ?? "").trim())
     .filter(Boolean);
   return Array.from(new Set(floors));
