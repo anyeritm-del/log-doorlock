@@ -156,17 +156,16 @@ function UpkeyTable({ entries }: { entries: Entries }) {
 function V2Table({ entries }: { entries: Entries }) {
   return (
     <DataTable
-      headers={["Date", "Card Type", "Card No.", "Key Name", "Key Location", "Issuer", "Time Issued"]}
+      headers={["Date", "Card Type", "Key Name", "Key Location", "Issuer", "Time Issued"]}
     >
       {entries.map((entry, i) => {
         if (entry.row.format !== "v2") return null;
         return (
           <Fragment key={i}>
-            {entry.hasNewGuestBefore && <NewGuestRow colSpan={7} />}
+            {entry.hasNewGuestBefore && <NewGuestRow colSpan={6} />}
             <tr className={trClass}>
               <td className={tdClass}>{entry.row.date}</td>
               <td className={tdClass}>{entry.row.cardType}</td>
-              <td className={tdClass}>{entry.row.cardNumber}</td>
               <td className={tdClass}>{entry.row.keyName}</td>
               <td className={tdClass}>{entry.row.keyLocation}</td>
               <td className={tdClass}>{entry.row.issuer}</td>
@@ -179,7 +178,8 @@ function V2Table({ entries }: { entries: Entries }) {
   );
 }
 
-/** Same columns as the per-room export file (Aston Cilegon / Aston Serang). */
+/** Same columns as the per-room export file (Aston Cilegon / Aston Serang), minus Card No.,
+ * which is kept in the sheet but not shown. */
 function V4Table({ entries }: { entries: Entries }) {
   return (
     <DataTable
@@ -188,7 +188,6 @@ function V4Table({ entries }: { entries: Entries }) {
         "Time",
         "Flag",
         "Card Type",
-        "Card No.",
         "Holder",
         "ID No.",
         "Issuer",
@@ -206,7 +205,6 @@ function V4Table({ entries }: { entries: Entries }) {
             <td className={tdClass}>{row.time}</td>
             <td className={tdClass}>{row.flag}</td>
             <td className={tdClass}>{row.cardType}</td>
-            <td className={tdClass}>{row.cardNumber}</td>
             <td className={tdClass}>{row.holder}</td>
             <td className={tdClass}>{row.idNumber}</td>
             <td className={tdClass}>{row.issuer}</td>
